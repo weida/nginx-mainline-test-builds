@@ -1,26 +1,28 @@
-# 后量子加密 (Post-Quantum Cryptography) 配置指南
+# Post-Quantum Cryptography Configuration Guide
 
-本构建使用 OpenSSL 3.6.1，内置支持 NIST 标准化的后量子加密算法。
+English | [中文](POST-QUANTUM-CRYPTO.zh.md)
 
-## 支持的算法
+This build uses OpenSSL 4.0.0, which includes built-in support for NIST-standardized post-quantum cryptography algorithms.
 
-### 密钥交换 (KEM)
-- **ML-KEM-768** (FIPS 203) - 推荐用于 TLS
-- **ML-KEM-1024** (FIPS 203) - 更高安全级别
+## Supported algorithms
 
-### 混合模式（推荐）
-结合传统和后量子算法，提供双重保护：
+### Key exchange (KEM)
+- **ML-KEM-768** (FIPS 203) - recommended for TLS
+- **ML-KEM-1024** (FIPS 203) - higher security level
+
+### Hybrid modes (recommended)
+These combine a traditional algorithm with a post-quantum algorithm, for dual protection:
 - `X25519MLKEM768` - X25519 + ML-KEM-768
-- `SecP256r1MLKEM768` - P-256 + ML-KEM-768  
+- `SecP256r1MLKEM768` - P-256 + ML-KEM-768
 - `SecP384r1MLKEM1024` - P-384 + ML-KEM-1024
 
-### 数字签名
-- **ML-DSA** (FIPS 204) - 后量子数字签名
-- **SLH-DSA** (FIPS 205) - 基于哈希的签名
+### Digital signatures
+- **ML-DSA** (FIPS 204) - post-quantum digital signature
+- **SLH-DSA** (FIPS 205) - hash-based signature
 
-## 快速配置
+## Quick configuration
 
-### 基础配置
+### Basic configuration
 
 ```nginx
 server {
@@ -29,157 +31,157 @@ server {
     ssl_certificate /path/to/cert.pem;
     ssl_certificate_key /path/to/key.pem;
     
-    # 启用 TLS 1.3
+    # Enable TLS 1.3
     ssl_protocols TLSv1.3;
     
-    # 后量子密钥交换（混合模式）
+    # Post-quantum key exchange (hybrid mode)
     ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
     
-    # TLS 1.3 加密套件
+    # TLS 1.3 cipher suites
     ssl_ciphers TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256;
 }
 ```
 
-### 完整示例
+### Full example
 
-参考 [examples/nginx-pqc.conf](examples/nginx-pqc.conf)
+See [examples/nginx-pqc.conf](../examples/nginx-pqc.conf).
 
-## 测试验证
+## Testing and verification
 
-### 1. 运行测试脚本
+### 1. Run the test script
 
 ```bash
 bash examples/test-pqc.sh
 ```
 
-### 2. 手动测试
+### 2. Manual test
 
 ```bash
-# 启动测试服务器
+# Start the test server
 /usr/local/nginx/sbin/nginx -c /tmp/nginx-pqc-test/nginx.conf
 
-# 测试连接
+# Test the connection
 curl -k https://localhost:8443
 
-# 查看使用的加密算法
+# See which cipher and curve were used
 curl -k -v https://localhost:8443 2>&1 | grep -i 'cipher\|curve'
 ```
 
-**预期输出**：
+**Expected output**:
 ```
 X-SSL-Cipher: TLS_AES_256_GCM_SHA384
 X-SSL-Curve: X25519MLKEM768
 ```
 
-如果显示 `X-SSL-Curve: X25519`，说明客户端不支持后量子加密，自动回退到传统算法（这是正常行为）。
+If it shows `X-SSL-Curve: X25519`, the client does not support post-quantum cryptography and fell back to a traditional algorithm. This is normal behavior.
 
-### 3. 验证后量子支持
+### 3. Verify post-quantum support
 
 ```bash
-# 检查 nginx 是否包含 ML-KEM 代码
+# Check whether nginx contains ML-KEM code
 strings /usr/local/nginx/sbin/nginx | grep -i mlkem
 
-# 应该看到：
+# You should see:
 # X25519MLKEM768
 # ML-KEM-512
 # ML-KEM-768
 # ML-KEM-1024
 ```
 
-## 客户端兼容性
+## Client compatibility
 
-### 支持后量子加密的客户端
-- **Chrome 116+** (2023年8月) - 完全支持
-- **Firefox 119+** (2023年10月) - 完全支持
-- **Edge 116+** (2023年8月) - 完全支持
-- **Safari 17.4+** (2024年3月) - 部分支持
-- **OpenSSL 3.5+** (2025年4月) - 完全支持
-- **curl 8.5+** (需要 OpenSSL 3.5+) - 完全支持
+### Clients that support post-quantum cryptography
+- **Chrome 116+** (August 2023) - full support
+- **Firefox 119+** (October 2023) - full support
+- **Edge 116+** (August 2023) - full support
+- **Safari 17.4+** (March 2024) - partial support
+- **OpenSSL 3.5+** (April 2025) - full support
+- **curl 8.5+** (requires OpenSSL 3.5+) - full support
 
-### 测试客户端支持
+### Test whether a client supports it
 
-访问配置了后量子加密的网站，检查响应头：
+Visit a site configured for post-quantum cryptography and check the response headers:
 ```bash
 curl -k -v https://your-domain.com 2>&1 | grep "X-SSL-Curve"
 ```
 
-- 显示 `X25519MLKEM768` → ✅ 客户端支持后量子加密
-- 显示 `X25519` → ⚠️ 客户端不支持，已回退到传统算法
+- Shows `X25519MLKEM768` → the client supports post-quantum cryptography
+- Shows `X25519` → the client does not support it, and the connection fell back to a traditional algorithm
 
-### 不支持的客户端
-配置中的回退机制会自动使用传统算法（X25519, P-256）：
+### Clients that do not support it
+The fallback in the configuration automatically uses a traditional algorithm (X25519, P-256):
 
 ```nginx
 ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
-#              ^^^^^^^^^^^^^^ 优先  ^^^^^^ 回退
+#              ^^^^^^^^^^^^^^ preferred  ^^^^^^ fallback
 ```
 
-**重要**：即使客户端不支持后量子加密，连接仍然安全（使用传统 TLS 1.3）。
+**Important**: Even if the client does not support post-quantum cryptography, the connection is still secure (it uses traditional TLS 1.3).
 
-## 性能影响
+## Performance impact
 
-- **握手时间**：增加 5-15ms（后量子密钥交换）
-- **CPU 使用**：增加 10-20%（握手阶段）
-- **带宽**：增加 1-2KB（密钥交换数据）
-- **连接后性能**：无影响
+- **Handshake time**: increases by 5-15ms (post-quantum key exchange)
+- **CPU usage**: increases by 10-20% (during the handshake)
+- **Bandwidth**: increases by 1-2KB (key-exchange data)
+- **Performance after the connection is established**: no impact
 
-## 安全建议
+## Security recommendations
 
-1. **使用混合模式**：`X25519MLKEM768` 提供双重保护
-2. **保持 TLS 1.3**：后量子算法需要 TLS 1.3
-3. **定期更新**：关注 NIST 标准更新
-4. **监控兼容性**：检查客户端支持情况
+1. **Use hybrid mode**: `X25519MLKEM768` provides dual protection
+2. **Keep TLS 1.3**: post-quantum algorithms require TLS 1.3
+3. **Update regularly**: follow NIST standard updates
+4. **Monitor compatibility**: check which clients support it
 
-## 故障排查
+## Troubleshooting
 
-### 问题：显示 X25519 而不是 X25519MLKEM768
+### Issue: shows X25519 instead of X25519MLKEM768
 
-**原因**：客户端不支持后量子算法
+**Cause**: the client does not support post-quantum algorithms
 
-**验证**：
+**Verify**:
 ```bash
-# 检查 nginx 是否支持
+# Check whether nginx supports it
 strings /usr/local/nginx/sbin/nginx | grep X25519MLKEM768
 
-# 检查客户端版本
-curl --version  # 需要 curl 8.5+ 和 OpenSSL 3.5+
+# Check the client version
+curl --version  # requires curl 8.5+ and OpenSSL 3.5+
 ```
 
-**解决**：
-- ✅ 这是正常的回退行为，不是错误
-- 使用现代浏览器（Chrome 116+, Firefox 119+）测试
-- 或升级 curl 和 OpenSSL
+**Solution**:
+- This is normal fallback behavior, not an error
+- Test with a modern browser (Chrome 116+, Firefox 119+)
+- Or upgrade curl and OpenSSL
 
-### 问题：客户端连接失败
+### Issue: client connection fails
 
-**原因**：配置错误或缺少回退算法
+**Cause**: configuration error or missing fallback algorithm
 
-**解决**：确保配置了回退算法
+**Solution**: make sure a fallback algorithm is configured
 ```nginx
 ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
 ```
 
-### 问题：nginx 启动失败
+### Issue: nginx fails to start
 
-**原因**：OpenSSL 版本过低
+**Cause**: OpenSSL version is too old
 
-**解决**：确认使用 OpenSSL 3.6+
+**Solution**: confirm that OpenSSL 4.0+ is used
 ```bash
 /usr/local/nginx/sbin/nginx -V 2>&1 | grep OpenSSL
-# 应显示：built with OpenSSL 3.6.1 或更高
+# Should show: built with OpenSSL 4.0.0
 ```
 
-### 问题：无法验证是否使用后量子算法
+### Issue: cannot tell whether post-quantum was used
 
-**解决**：添加响应头显示加密信息
+**Solution**: add response headers that show the cryptographic details
 ```nginx
 add_header X-SSL-Cipher $ssl_cipher always;
 add_header X-SSL-Curve $ssl_curve always;
 ```
 
-然后访问网站查看响应头。
+Then visit the site and check the response headers.
 
-## 参考资源
+## References
 
 - [NIST Post-Quantum Cryptography](https://csrc.nist.gov/projects/post-quantum-cryptography)
 - [OpenSSL 3.5 Release Notes](https://www.openssl.org/news/openssl-3.5-notes.html)
