@@ -74,15 +74,30 @@ jobs:
       run: |
         set -euo pipefail
         VERSION="${{ steps.version.outputs.version }}"
+        SUFFIX="${{ matrix.variant.suffix }}"
         if [ -z "$VERSION" ]; then
           echo "version output is empty"
           exit 1
         fi
-        if gh release view "freenginx-v$VERSION" 2>/dev/null; then
+        TAG="freenginx-v$VERSION"
+        AMD64="freenginx-${VERSION}-linux-amd64${SUFFIX}.tar.gz"
+        ARM64="freenginx-${VERSION}-linux-arm64${SUFFIX}.tar.gz"
+        if gh release view "$TAG" >/dev/null 2>&1; then
           echo "exists=true" >> $GITHUB_OUTPUT
           echo "Version freenginx-v$VERSION already exists"
+          ASSETS="$(gh release view "$TAG" --json assets -q '.assets[].name')"
+          echo "Release assets:"
+          echo "$ASSETS"
+          if echo "$ASSETS" | grep -Fxq "$AMD64" && echo "$ASSETS" | grep -Fxq "$ARM64"; then
+            echo "packages_complete=true" >> $GITHUB_OUTPUT
+            echo "Expected packages present for this variant (suffix='$SUFFIX'): $AMD64, $ARM64"
+          else
+            echo "packages_complete=false" >> $GITHUB_OUTPUT
+            echo "Missing expected packages for this variant (suffix='$SUFFIX'): need $AMD64 and $ARM64"
+          fi
         else
           echo "exists=false" >> $GITHUB_OUTPUT
+          echo "packages_complete=false" >> $GITHUB_OUTPUT
           echo "Version freenginx-v$VERSION is new"
         fi
     
@@ -90,9 +105,9 @@ jobs:
       id: decide
       run: |
         set -euo pipefail
-        if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ steps.check.outputs.exists }}" = "true" ] && [ "${{ inputs.force_build }}" != "true" ]; then
+        if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ steps.check.outputs.exists }}" = "true" ] && [ "${{ steps.check.outputs.packages_complete }}" = "true" ] && [ "${{ inputs.force_build }}" != "true" ]; then
           echo "skip=true" >> $GITHUB_OUTPUT
-          echo "Skipping scheduled build - version exists and force_build is false"
+          echo "Skipping scheduled build - version exists with complete packages for this variant and force_build is false"
         else
           echo "skip=false" >> $GITHUB_OUTPUT
           echo "Proceeding with build"
@@ -270,6 +285,7 @@ jobs:
       id: prepare
       run: |
         set -euo pipefail
+        mkdir -p ./artifacts
         mkdir -p release-files
         find ./artifacts -name "*.tar.gz" -exec cp {} release-files/ \;
         ls -lh release-files/ || true

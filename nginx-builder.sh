@@ -265,12 +265,20 @@ fi
 # 8) Build Nginx with these libraries (static linking)
 #-----------------------------------------------------------
 cd "$SRC_DIR/${pcre2_dir}" || exit 1
-if [ -f "./autogen.sh" ]; then
-  ./autogen.sh
-elif [ -f "./configure" ]; then
-  ./configure
+# Prefer the shipped configure (release archives include it). Running autogen.sh
+# first regenerates configure and fails on CentOS 7 (Autoconf 2.69 < 2.71 for PCRE2 10.50+).
+if [ -f "./configure" ]; then
+  ./configure || {
+    echo "!!! PCRE2 ./configure failed"
+    exit 1
+  }
+elif [ -f "./autogen.sh" ]; then
+  ./autogen.sh || {
+    echo "!!! PCRE2 ./autogen.sh failed"
+    exit 1
+  }
 else
-  echo "!!! PCRE2 configure not found"
+  echo "!!! PCRE2 configure not found (no ./configure or ./autogen.sh)"
   exit 1
 fi
 
