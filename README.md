@@ -217,7 +217,7 @@ The script detects and uses the latest tags for:
 
 - **PCRE2**: Latest version (e.g., `10.44`)
 - **zlib**: Latest version (e.g., `1.3.1`)
-- **OpenSSL**: Latest version, currently OpenSSL 4.0 by default
+- **OpenSSL**: Latest official release (GitHub `releases/latest`), unless overridden with `OPENSSL_RAW_TAG`
 - **Nginx**: Latest mainline `release-*` tag
 
 ### Static Compilation

@@ -2,7 +2,7 @@
 
 [English](POST-QUANTUM-CRYPTO.md) | 中文
 
-本构建使用 OpenSSL 4.0.0，内置支持 NIST 标准化的后量子加密算法。
+本构建使用 OpenSSL 最新正式版（OpenSSL 4.x），内置支持 NIST 标准化的后量子加密算法。
 
 ## 支持的算法
 

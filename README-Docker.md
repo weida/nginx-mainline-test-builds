@@ -8,7 +8,7 @@ Testing-oriented usage guide for the mainline Docker images published by this re
 - They are meant for testing, evaluation, and early validation
 - Older GitHub releases are not kept forever
 - For anything repeatable, pin an explicit version tag instead of `latest`
-- Current builds use OpenSSL 4.0 by default
+- Current builds use the latest official OpenSSL release
 - Standard images use a minimal `scratch` runtime; `apt`, `dpkg`, `tar`, `sed`,
   and other unused OS utilities are not present in the final image
 

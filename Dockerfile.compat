@@ -4,7 +4,7 @@ FROM centos:7 AS builder
 LABEL maintainer="weida <caoweida2004@gmail.com>"
 
 ARG NGINX_RAW_TAG
-ARG OPENSSL_RAW_TAG=openssl-4.0.0
+ARG OPENSSL_RAW_TAG
 ENV DEBIAN_FRONTEND=noninteractive
 ENV OPENSSL_EXTRA_OPTS="-D_GNU_SOURCE"
 ENV NGINX_RAW_TAG=${NGINX_RAW_TAG}

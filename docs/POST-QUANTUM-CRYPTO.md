@@ -2,7 +2,7 @@
 
 English | [中文](POST-QUANTUM-CRYPTO.zh.md)
 
-This build uses OpenSSL 4.0.0, which includes built-in support for NIST-standardized post-quantum cryptography algorithms.
+This build uses the latest official OpenSSL release (OpenSSL 4.x), which includes built-in support for NIST-standardized post-quantum cryptography algorithms.
 
 ## Supported algorithms
 

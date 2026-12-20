@@ -3,7 +3,7 @@ FROM ubuntu:24.04 AS builder
 
 LABEL maintainer="weida <caoweida2004@gmail.com>"
 
-ARG OPENSSL_RAW_TAG=openssl-4.0.0
+ARG OPENSSL_RAW_TAG
 ENV DEBIAN_FRONTEND=noninteractive
 ENV NGINX_OWNER=freenginx
 ENV NGINX_REPO=nginx
